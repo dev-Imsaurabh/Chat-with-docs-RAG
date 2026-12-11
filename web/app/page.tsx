@@ -12,6 +12,7 @@ export default function Home() {
   const [token, setToken] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [mode, setMode] = useState<"login" | "signup">("login");
   const [authError, setAuthError] = useState("");
   const [docs, setDocs] = useState<Doc[]>([]);
   const [activeDoc, setActiveDoc] = useState<string | null>(null);
@@ -47,13 +48,26 @@ export default function Home() {
     setDocs(data);
   }
 
-  async function submitAuth(signup: boolean) {
+  async function submitAuth() {
     setAuthError("");
+    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+    if (!emailOk) {
+      setAuthError("Please enter a valid email address.");
+      return;
+    }
+    if (mode === "signup" && password.length < 8) {
+      setAuthError("Password must be at least 8 characters.");
+      return;
+    }
+    if (password.length === 0) {
+      setAuthError("Password is required.");
+      return;
+    }
     try {
-      const data = await api(`/auth/${signup ? "signup" : "login"}`, {
+      const data = await api(`/auth/${mode}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: email.trim(), password }),
       });
       localStorage.setItem("vl_token", data.token);
       setToken(data.token);
@@ -61,6 +75,11 @@ export default function Home() {
     } catch (e) {
       setAuthError((e as Error).message);
     }
+  }
+
+  function switchMode(m: "login" | "signup") {
+    setMode(m);
+    setAuthError("");
   }
 
   function logout() {
@@ -129,29 +148,52 @@ export default function Home() {
     return (
       <main className="flex min-h-screen items-center justify-center bg-zinc-950 p-4">
         <div className="w-full max-w-sm space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900 p-6">
-          <h1 className="text-xl font-semibold text-zinc-100">ViralLens — Chat with your documents</h1>
-          <input className={input} placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <input
-            className={input}
-            type="password"
-            placeholder="Password (min 8 chars)"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && submitAuth(false)}
-          />
-          {authError && <p className="text-sm text-red-400">{authError}</p>}
-          <div className="flex gap-2">
-            <button className={btn} onClick={() => submitAuth(false)}>
+          <h1 className="text-xl font-semibold text-zinc-100">ViralLens</h1>
+          <p className="text-sm text-zinc-400">Chat with your documents, with citations.</p>
+
+          <div className="flex rounded-lg border border-zinc-700 p-1 text-sm">
+            <button
+              className={`flex-1 rounded-md px-3 py-1.5 ${mode === "login" ? "bg-zinc-800 text-zinc-100" : "text-zinc-400 hover:text-zinc-200"}`}
+              onClick={() => switchMode("login")}
+            >
               Log in
             </button>
             <button
-              className="rounded-lg border border-zinc-700 px-4 py-2 text-sm text-zinc-300 hover:bg-zinc-800"
-              onClick={() => submitAuth(true)}
+              className={`flex-1 rounded-md px-3 py-1.5 ${mode === "signup" ? "bg-zinc-800 text-zinc-100" : "text-zinc-400 hover:text-zinc-200"}`}
+              onClick={() => switchMode("signup")}
             >
-              Sign up
+              Create account
             </button>
           </div>
-          <p className="text-xs text-zinc-500">Your documents stay private to your account.</p>
+
+          <input
+            className={input}
+            type="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <input
+            className={input}
+            type="password"
+            autoComplete={mode === "login" ? "current-password" : "new-password"}
+            placeholder={mode === "login" ? "Password" : "Password (at least 8 characters)"}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && submitAuth()}
+          />
+          {authError && (
+            <p className="rounded-lg border border-red-900/50 bg-red-950/40 px-3 py-2 text-sm text-red-300">{authError}</p>
+          )}
+          <button className={`${btn} w-full`} onClick={submitAuth}>
+            {mode === "login" ? "Log in" : "Create account"}
+          </button>
+          <p className="text-xs text-zinc-500">
+            {mode === "login"
+              ? "New here? Switch to “Create account” above — it takes two fields."
+              : "Your documents stay private to your account."}
+          </p>
         </div>
       </main>
     );
