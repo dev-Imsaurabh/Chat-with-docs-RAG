@@ -1,18 +1,27 @@
 import OpenAI from 'openai';
 import { config } from './config';
 
-const client = new OpenAI({
-  apiKey: config.openrouter.apiKey,
-  baseURL: config.openrouter.baseUrl,
-  defaultHeaders: {
-    'HTTP-Referer': 'http://localhost:3000',
-    'X-Title': 'ViralLens',
-  },
-});
+let _client: OpenAI | null = null;
+
+/** Lazy OpenRouter client so the server can boot (auth/health) without a key. */
+export function getClient(): OpenAI {
+  if (!_client) {
+    _client = new OpenAI({
+      apiKey: config.openrouter.apiKey || 'missing-key',
+      baseURL: config.openrouter.baseUrl,
+      defaultHeaders: {
+        'HTTP-Referer': 'http://localhost:3000',
+        'X-Title': 'ViralLens',
+      },
+    });
+  }
+  return _client;
+}
 
 export async function embed(texts: string[]): Promise<number[][]> {
   if (texts.length === 0) return [];
-  const res = await client.embeddings.create({
+  if (!config.openrouter.apiKey) throw new Error('OPENROUTER_API_KEY is not configured');
+  const res = await getClient().embeddings.create({
     model: config.openrouter.embeddingModel,
     input: texts,
   });
@@ -35,7 +44,8 @@ export async function chat(
   system: string,
   messages: { role: 'user' | 'assistant'; content: string }[]
 ): Promise<string> {
-  const res = await client.chat.completions.create({
+  if (!config.openrouter.apiKey) throw new Error('OPENROUTER_API_KEY is not configured');
+  const res = await getClient().chat.completions.create({
     model: config.openrouter.chatModel,
     messages: [{ role: 'system', content: system }, ...messages],
     temperature: 0,
@@ -43,4 +53,4 @@ export async function chat(
   return res.choices[0]?.message?.content?.trim() || '';
 }
 
-export { client };
+export { getClient as client };
