@@ -68,7 +68,10 @@ chatRouter.post('/', requireAuth, async (req, res) => {
       .sort((a, b) => b.score - a.score)
       .slice(0, 8);
 
-    const usable = hits.filter((h) => h.score > 0.3);
+    // Low floor: embedding-3-small cosines for related text often sit at 0.2-0.4.
+    // Anything above this is passed to the LLM, which is instructed to say
+    // "not found" if the excerpts don't actually answer the question.
+    const usable = hits.filter((h) => h.score > 0.18);
 
     if (usable.length === 0) {
       const answer =
