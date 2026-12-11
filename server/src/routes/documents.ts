@@ -54,6 +54,9 @@ docsRouter.post('/upload', requireAuth, upload.single('file'), async (req, res) 
     const chunks = chunkPages(pages);
     if (chunks.length === 0) throw new Error('No extractable text found in document');
 
+    // Embed BEFORE persisting so a failed LLM call leaves no partial document
+    const embeddings = await embed(chunks.map((c) => c.content));
+
     // Deactivate prior versions if this is a new version of the same title
     const existing = db
       .prepare('SELECT id, latest_version FROM documents WHERE user_id = ? AND title = ?')
@@ -93,7 +96,6 @@ docsRouter.post('/upload', requireAuth, upload.single('file'), async (req, res) 
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`
     ).run(versionId, docId, userId, version, file.path, file.originalname, file.mimetype, file.size);
 
-    const embeddings = await embed(chunks.map((c) => c.content));
     const insert = db.prepare(
       'INSERT INTO chunks (id, version_id, user_id, document_id, seq, page, content, embedding) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
     );

@@ -6,7 +6,7 @@ export const config = {
   openrouter: {
     apiKey: process.env.OPENROUTER_API_KEY || '',
     baseUrl: process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1',
-    chatModel: process.env.OPENROUTER_CHAT_MODEL || 'anthropic/claude-3.5-haiku',
+    chatModel: process.env.OPENROUTER_CHAT_MODEL || 'openai/gpt-4o-mini',
     embeddingModel:
       process.env.OPENROUTER_EMBEDDING_MODEL || 'openai/text-embedding-3-small',
   },
